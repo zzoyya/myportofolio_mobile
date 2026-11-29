@@ -5,6 +5,7 @@ import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/screens/education_form.dart';
 import 'package:myportofolio_mobile/screens/project_list_screen.dart';
+import 'package:myportofolio_mobile/screens/education_list_screen.dart';
 
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
@@ -28,6 +29,15 @@ class ItemCard extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (context) => const ProjectListScreen(),
+              ),
+            );
+          }
+          // Menu Lihat Education
+          else if (item.name == "Lihat Education") {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const EducationListScreen(),
               ),
             );
           }
@@ -74,7 +84,7 @@ class ItemCard extends StatelessWidget {
               const SnackBar(content: Text('Successfully logged out.')),
             );
           }
-          // Menampilkan SnackBar untuk menu lainnya
+          // Menu lainnya
           else {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()

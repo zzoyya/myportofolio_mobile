@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:myportofolio_mobile/screens/menu.dart';
 import 'package:myportofolio_mobile/screens/project_form.dart';
 import 'package:myportofolio_mobile/screens/education_form.dart';
+import 'package:myportofolio_mobile/screens/education_list_screen.dart';
 import 'package:myportofolio_mobile/screens/login_screen.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
@@ -40,6 +41,7 @@ class LeftDrawer extends StatelessWidget {
             ),
           ),
 
+          // Home
           ListTile(
             leading: const Icon(Icons.home_outlined),
             title: const Text('Home'),
@@ -51,6 +53,7 @@ class LeftDrawer extends StatelessWidget {
             },
           ),
 
+          // Add Project
           ListTile(
             leading: const Icon(Icons.add_circle_outline),
             title: const Text('Add Project'),
@@ -68,6 +71,7 @@ class LeftDrawer extends StatelessWidget {
             },
           ),
 
+          // Add Education
           ListTile(
             leading: const Icon(Icons.school_outlined),
             title: const Text('Add Education'),
@@ -86,8 +90,23 @@ class LeftDrawer extends StatelessWidget {
             },
           ),
 
+          // View Education
+          ListTile(
+            leading: const Icon(Icons.school),
+            title: const Text('View Education'),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const EducationListScreen(),
+                ),
+              );
+            },
+          ),
+
           const Divider(),
 
+          // Login
           if (!isLoggedIn)
             ListTile(
               leading: const Icon(Icons.login),
@@ -100,6 +119,7 @@ class LeftDrawer extends StatelessWidget {
               },
             ),
 
+          // Logout
           if (isLoggedIn)
             ListTile(
               leading: const Icon(Icons.logout),

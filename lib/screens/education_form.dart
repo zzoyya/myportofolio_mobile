@@ -1,5 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
+import 'package:myportofolio_mobile/widgets/auth_guard.dart';
+import 'package:myportofolio_mobile/models/education.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
 
 class EducationFormPage extends StatefulWidget {
   const EducationFormPage({super.key});
@@ -13,10 +19,12 @@ class _EducationFormPageState extends State<EducationFormPage> {
 
   String _institution = "";
   String _degree = "";
-  String _major = "";
+  String _description = "";
 
   DateTime? _startDate;
   DateTime? _endDate;
+
+  bool _isSubmitting = false;
 
   String formatDate(DateTime? date) {
     if (date == null) return "Belum dipilih";
@@ -40,6 +48,117 @@ class _EducationFormPageState extends State<EducationFormPage> {
           _endDate = picked;
         }
       });
+    }
+  }
+
+  Future<void> _submitEducation() async {
+    // Validasi input form
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+
+    // Validasi tanggal
+    if (_startDate == null || _endDate == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("Start Date dan End Date wajib dipilih!")),
+      );
+      return;
+    }
+
+    if (_endDate!.isBefore(_startDate!)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("End Date tidak boleh sebelum Start Date!"),
+        ),
+      );
+      return;
+    }
+
+    // Pastikan user sudah login
+    final loggedIn = await ensureLoggedIn(context);
+
+    if (!loggedIn || !mounted) {
+      return;
+    }
+
+    final authState = context.read<AuthState>();
+    final token = authState.token;
+
+    if (token == null) {
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      // Membuat objek Education
+      final education = Education(
+        institution: _institution.trim(),
+        degree: _degree.trim(),
+        description: _description.trim(),
+        startedAt: _startDate!,
+        endedAt: _endDate!,
+      );
+
+      // Mengirim data ke Django REST API
+      await context.read<ApiClient>().createEducation(education, token: token);
+
+      if (!mounted) return;
+
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text("Berhasil!"),
+            content: const Text("Education berhasil ditambahkan ke server."),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                },
+                child: const Text("OK"),
+              ),
+            ],
+          );
+        },
+      );
+
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+
+      if (e.statusCode == 401) {
+        await authState.logout();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Sesi berakhir. Silakan login kembali."),
+          ),
+        );
+
+        await ensureLoggedIn(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Gagal menyimpan Education: ${e.message}")),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Terjadi kesalahan: $e")));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
@@ -106,23 +225,23 @@ class _EducationFormPageState extends State<EducationFormPage> {
                 ),
               ),
 
-              // Major
+              // Description
               Padding(
                 padding: const EdgeInsets.all(8.0),
                 child: TextFormField(
                   decoration: InputDecoration(
-                    labelText: "Major",
-                    hintText: "Contoh: Computer Science",
+                    labelText: "Description",
+                    hintText: "Deskripsi pendidikan atau jurusan",
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(5.0),
                     ),
                   ),
                   onChanged: (value) {
-                    _major = value;
+                    _description = value;
                   },
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return "Major tidak boleh kosong!";
+                      return "Description tidak boleh kosong!";
                     }
                     return null;
                   },
@@ -174,68 +293,13 @@ class _EducationFormPageState extends State<EducationFormPage> {
                     style: ButtonStyle(
                       backgroundColor: WidgetStateProperty.all(Colors.indigo),
                     ),
-                    onPressed: () {
-                      if (_formKey.currentState!.validate()) {
-                        if (_startDate == null || _endDate == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                "Start Date dan End Date wajib dipilih!",
-                              ),
-                            ),
-                          );
-                          return;
-                        }
-
-                        if (_endDate!.isBefore(_startDate!)) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                "End Date tidak boleh sebelum Start Date!",
-                              ),
-                            ),
-                          );
-                          return;
-                        }
-
-                        showDialog(
-                          context: context,
-                          builder: (context) {
-                            return AlertDialog(
-                              title: const Text(
-                                'Education berhasil ditambahkan!',
-                              ),
-                              content: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('Institution: $_institution'),
-                                    Text('Degree: $_degree'),
-                                    Text('Major: $_major'),
-                                    Text(
-                                      'Start Date: ${formatDate(_startDate)}',
-                                    ),
-                                    Text('End Date: ${formatDate(_endDate)}'),
-                                  ],
-                                ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () {
-                                    Navigator.pop(context);
-                                  },
-                                  child: const Text('OK'),
-                                ),
-                              ],
-                            );
-                          },
-                        );
-                      }
-                    },
-                    child: const Text(
-                      "Save",
-                      style: TextStyle(color: Colors.white),
-                    ),
+                    onPressed: _isSubmitting ? null : _submitEducation,
+                    child: _isSubmitting
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : const Text(
+                            "Save",
+                            style: TextStyle(color: Colors.white),
+                          ),
                   ),
                 ),
               ),

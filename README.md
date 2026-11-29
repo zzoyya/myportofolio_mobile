@@ -47,3 +47,56 @@ Dalam pengerjaan tugas ini, saya menggunakan AI sebagai alat bantu untuk memaham
 4. GlobalKey FormState digunakan untuk mengakses dan mengelola kondisi formulir. Validator berfungsi memeriksa apakah nilai yang dimasukkan sudah sesuai dengan aturan yang ditentukan, sedangkan validate() digunakan untuk menjalankan seluruh validasi ketika tombol Save ditekan. Contohnya, nama institusi yang kosong atau hanya berisi spasi akan ditolak. Pemilihan jenis input atau keyboard saja belum cukup karena pengguna masih dapat memasukkan nilai yang tidak sesuai, sehingga tetap diperlukan validasi untuk memastikan data benar.
 
 Dalam pengerjaan Tugas 8, saya menggunakan ChatGPT sebagai alat bantu untuk memahami implementasi Flutter, menyusun Education Form, mengatur navigasi menggunakan Navigator, serta menerapkan validasi input dan dialog ringkasan. AI juga membantu menjelaskan error dan memberikan saran perbaikan kode. Seluruh implementasi kemudian saya sesuaikan dengan struktur proyek yang sudah ada dan saya uji secara langsung menggunakan aplikasi Flutter.
+
+---
+
+### pertanyaan reflektif tugas individu 9
+
+## Setup and Installation
+
+1. Clone repository:
+
+   ```bash
+   git clone https://github.com/zzoyya/myportofolio_mobile.git
+   cd myportofolio_mobile
+   ```
+
+2. Install dependencies:
+
+   ```bash
+   flutter pub get
+   ```
+
+3. Generate JSON serialization files:
+
+   ```bash
+   dart run build_runner build
+   ```
+
+4. Run the application:
+
+   ```bash
+   flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
+   ```
+
+## Backend Configuration
+
+The application uses a Django REST Framework backend.
+
+Make sure the Django backend is running and the API base URL is configured correctly before running the Flutter application.
+
+## JSON Code Generation
+
+The application uses `json_serializable` and `build_runner` to convert JSON responses into Dart model objects.
+
+Generated `.g.dart` files are excluded from Git using `.gitignore` and excluded from static analysis through `analysis_options.yaml`.
+
+1. Saya menggunakan @JsonSerializable(fieldRename: FieldRename.snake) dan @JsonKey(includeToJson: false) agar proses mengubah data JSON menjadi objek Dart dan sebaliknya bisa dilakukan secara otomatis tanpa harus menulis Map <String, dynamic> secara manual di dalam widget. fieldRename: FieldRename.snake membantu menyesuaikan nama variabel Dart yang menggunakan camelCase dengan format backend Django yang menggunakan snake_case, misalnya startedAt menjadi started_at. Sementara itu, includeToJson: false digunakan agar field tertentu, seperti id, starCount, dan isStarred pada model Education, tidak ikut dikirim saat melakukan POST karena field tersebut dikelola oleh backend. Dengan cara ini, kita bisa mencegah kesalahan seperti mengirim nama field yang tidak sesuai atau mengirim data yang seharusnya tidak perlu diubah oleh aplikasi Flutter.
+
+2. Future yang digunakan oleh FutureBuilder sebaiknya diinisialisasi di dalam initState() agar proses mengambil data dari API hanya dijalankan sekali ketika halaman pertama kali dibuka. Jika Future dibuat langsung di dalam build(), proses request bisa dijalankan berulang kali setiap kali widget mengalami perubahan tampilan, sehingga membuat aplikasi melakukan request yang tidak diperlukan. Sementara itu, ApiClient sebaiknya melempar ApiException ketika mendapatkan respons HTTP dengan status bukan 2xx agar kesalahan dari server bisa diketahui melalui status code dan pesan error yang diberikan. Dengan begitu, aplikasi bisa membedakan jenis kesalahan dan menanganinya dengan lebih tepat, misalnya ketika token sudah tidak valid atau terjadi masalah pada server, dibandingkan hanya mengembalikan null yang tidak memberikan informasi jelas tentang penyebab kegagalannya.
+
+3. SessionAuthentication dan TokenAuthentication memiliki cara kerja yang berbeda dalam memeriksa identitas pengguna. SessionAuthentication menggunakan session dan cookie yang biasanya digunakan ketika pengguna mengakses website melalui browser setelah login, sedangkan TokenAuthentication menggunakan token yang dikirim melalui header setiap kali aplikasi melakukan request ke API. Pada proyek myportofolio_mobile, saya menggunakan TokenAuthentication karena aplikasi Flutter perlu mengirimkan identitas pengguna melalui request HTTP, termasuk ketika melakukan POST data Education atau Project. Sementara itu, SessionAuthentication tetap diaktifkan pada backend Django agar autentikasi berbasis session masih bisa digunakan ketika mengakses website melalui browser. Dengan demikian, kedua metode autentikasi bisa digunakan sesuai kebutuhan masing-masing tanpa harus menghilangkan sistem login yang sudah ada sebelumnya.
+
+4. Pada workflow GitHub Actions, job build menggunakan very_good_workflows untuk menjalankan pemeriksaan otomatis terhadap kode aplikasi, seperti mengambil dependencies, menjalankan proses code generation melalui build_runner, memeriksa format kode, menjalankan static analysis dengan flutter analyze, serta menjalankan pengujian dan pemeriksaan coverage sesuai konfigurasi workflow. Sementara itu, job build_apk bertugas membangun aplikasi Flutter menjadi file APK release setelah job build berhasil dijalankan, kemudian mengunggah hasilnya sebagai artifact dengan nama app-release-apk agar bisa diunduh dari GitHub Actions. File *.g.dart dimasukkan ke dalam .gitignore karena file tersebut merupakan hasil generate otomatis dari model yang menggunakan json_serializable, sehingga tidak perlu disimpan secara manual di repository. Meskipun tidak dimasukkan ke GitHub, file tersebut tetap dibutuhkan ketika aplikasi dianalisis dan dibangun. Oleh karena itu, CI menjalankan build_runner terlebih dahulu untuk menghasilkan kembali file yang dibutuhkan sebelum melakukan pemeriksaan kode maupun build APK.
+
+Dalam pengerjaan Assignment 9, saya menggunakan ChatGPT sebagai alat bantu untuk mengarahkan alur pengerjaan, mulai dari menentukan bagian yang perlu dikerjakan terlebih dahulu hingga memastikan setiap fitur sudah sesuai dengan ketentuan tugas. ChatGPT juga membantu menjelaskan fungsi dari kode yang digunakan, seperti JSON serialization, integrasi API, autentikasi menggunakan token, serta proses GET dan POST antara Flutter dan Django. Selain itu, ChatGPT membantu mengidentifikasi dan menangani error yang muncul selama proses pengerjaan, memberikan saran perbaikan kode, serta membantu memeriksa hasil implementasi melalui flutter analyze dan pengujian aplikasi.

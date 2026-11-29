@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:myportofolio_mobile/config.dart';
 import 'package:myportofolio_mobile/models/project.dart';
+import 'package:myportofolio_mobile/models/education.dart';
 
 /// Exception thrown when an API request returns a non-2xx status code.
 class ApiException implements Exception {
@@ -25,6 +26,7 @@ class ApiClient {
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
+  // GET Projects
   Future<List<Project>> getProjects() async {
     final response = await _client.get(
       _uri('/api/v1/projects/'),
@@ -40,6 +42,7 @@ class ApiClient {
         .toList();
   }
 
+  // POST Project
   Future<Project> createProject(
     Project project, {
     required String token,
@@ -61,6 +64,45 @@ class ApiClient {
     return Project.fromJson(decoded);
   }
 
+  // GET Educations
+  Future<List<Education>> getEducations() async {
+    final response = await _client.get(
+      _uri('/api/v1/educations/'),
+      headers: const {'Accept': 'application/json'},
+    );
+
+    _ensureSuccess(response);
+
+    final decoded = jsonDecode(response.body) as List<dynamic>;
+
+    return decoded
+        .map((item) => Education.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  // POST Education
+  Future<Education> createEducation(
+    Education education, {
+    required String token,
+  }) async {
+    final response = await _client.post(
+      _uri('/api/v1/educations/'),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Authorization': 'Token $token',
+      },
+      body: jsonEncode(education.toJson()),
+    );
+
+    _ensureSuccess(response);
+
+    return Education.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
+
+  // Obtain Authentication Token
   Future<String> obtainToken(String username, String password) async {
     final response = await _client.post(
       _uri('/api/v1/auth/token/'),
@@ -78,6 +120,7 @@ class ApiClient {
     return decoded['token'] as String;
   }
 
+  // Logout
   Future<void> logout({required String token}) async {
     final response = await _client.post(
       _uri('/api/v1/auth/logout/'),
@@ -87,6 +130,7 @@ class ApiClient {
     _ensureSuccess(response);
   }
 
+  // Check API response
   void _ensureSuccess(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return;
